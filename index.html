@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm Tương Tác - Toán 9</title>
+    
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            startup: { typeset: false }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        :root {
+            --primary: #2b6cb0;
+            --bg: #f7fafc;
+            --correct-bg: #d4edda;
+            --correct-border: #28a745;
+            --wrong-bg: #f8d7da;
+            --wrong-border: #dc3545;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: var(--bg); color: #2d3748; padding: 20px; line-height: 1.6; }
+        
+        header { background: #1a365d; color: white; padding: 20px; text-align: center; border-radius: 8px; margin-bottom: 20px; }
+
+        .layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; max-width: 1100px; margin: 0 auto; }
+        @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+
+        .main-panel { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); min-height: 450px; }
+        .side-panel { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); height: fit-content; }
+
+        .q-title { font-size: 18px; font-weight: bold; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #edf2f7; }
+        
+        .option { background: #f7fafc; border: 2px solid #e2e8f0; padding: 12px 15px; margin-bottom: 12px; border-radius: 6px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; }
+        .option:hover:not(.locked) { background: #edf2f7; border-color: #cbd5e0; }
+        .option input { margin-right: 15px; transform: scale(1.2); cursor: pointer; }
+        
+        .option.locked { pointer-events: none; }
+        .option.correct-ans { background: var(--correct-bg); border-color: var(--correct-border); color: #155724; }
+        .option.wrong-ans { background: var(--wrong-bg); border-color: var(--wrong-border); color: #721c24; }
+
+        .hint-box { background: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 15px; border-radius: 6px; margin-top: 20px; font-size: 15px; display: none; }
+        
+        .grid-title { font-weight: bold; margin-bottom: 15px; text-align: center; color: #1a365d; }
+        .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .grid-btn { padding: 10px 0; border: 1px solid #cbd5e0; border-radius: 6px; background: white; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .grid-btn.active { border: 2px solid var(--primary); background: #ebf8ff; transform: scale(1.05); }
+        .grid-btn.correct { background: var(--correct-border); color: white; border-color: var(--correct-border); }
+        .grid-btn.wrong { background: var(--wrong-border); color: white; border-color: var(--wrong-border); }
+
+        .actions { display: flex; justify-content: space-between; margin-top: 25px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; }
+        .btn-nav { background: #e2e8f0; color: #4a5568; }
+        .btn-nav:hover:not(:disabled) { background: #cbd5e0; }
+        .btn-nav:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Bài Tập Căn Thức Đại Số</h1>
+        <p style="margin-top: 10px; opacity: 0.9;">Gồm 29 câu trắc nghiệm - Có hướng dẫn giải chi tiết khi chọn sai</p>
+    </header>
+
+    <div class="layout">
+        <div class="main-panel">
+            <div id="q-container"></div>
+            
+            <div class="actions">
+                <button class="btn btn-nav" id="btn-prev" onclick="changeQuestion(-1)">← Câu trước</button>
+                <button class="btn btn-nav" id="btn-next" onclick="changeQuestion(1)">Câu tiếp →</button>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="grid-title">Danh Sách Câu Hỏi</div>
+            <div class="nav-grid" id="nav-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                q: "Câu 1. Căn bậc hai của 9 là:",
+                options: ["3", "-3", "81", "$\\pm 3$"],
+                correct: 3,
+                hint: "Số dương 9 có hai căn bậc hai đối nhau là $\\sqrt{9} = 3$ và $-\\sqrt{9} = -3$."
+            },
+            {
+                q: "Câu 2. Kết quả của phép tính $\\sqrt{36+64}$ là:",
+                options: ["100", "14", "10", "$\\pm 10$"],
+                correct: 2,
+                hint: "Tính tổng trong căn trước: $\\sqrt{100} = 10$. Không tách thành $\\sqrt{36} + \\sqrt{64}$."
+            },
+            {
+                q: "Câu 3. Căn bậc hai số học của 25 là:",
+                options: ["5", "-5", "$\\pm 5$", "625"],
+                correct: 0,
+                hint: "Căn bậc hai số học của số không âm $a$ là số không âm $x$ sao cho $x^2 = a$. Vậy là 5."
+            },
+            {
+                q: "Câu 4. Căn bậc hai số học của 36 là",
+                options: ["-6; 6", "$\\sqrt{6}$", "-6", "6"],
+                correct: 3,
+                hint: "Căn bậc hai số học luôn mang giá trị không âm. Do đó là 6."
+            },
+            {
+                q: "Câu 5. Căn bậc hai số học của 196 là",
+                options: ["-14", "14 và -14", "16", "14"],
+                correct: 3,
+                hint: "Vì $14^2 = 196$ và $14 > 0$ nên căn bậc hai số học của 196 là 14."
+            },
+            {
+                q: "Câu 6. Tìm căn bậc hai của 49.",
+                options: ["7 và -7", "-7", "7", "$\\sqrt{7}$ và $-\\sqrt{7}$"],
+                correct: 0,
+                hint: "Căn bậc hai (không có chữ \"số học\") của 49 gồm 2 giá trị đối nhau là 7 và -7."
+            },
+            {
+                q: "Câu 7. Căn bậc hai số học của 81 là:",
+                options: ["9", "-9", "$\\pm 9$", "6561"],
+                correct: 0,
+                hint: "Căn bậc hai số học của 81 là $\\sqrt{81} = 9$."
+            },
+            {
+                q: "Câu 8. Biểu thức $\\sqrt{1-2x}$ xác định khi",
+                options: ["$x > \\frac{1}{2}$", "$x \\ge \\frac{1}{2}$", "$x < \\frac{1}{2}$", "$x \\le \\frac{1}{2}$"],
+                correct: 3,
+                hint: "Điều kiện $1 - 2x \\ge 0 \\Leftrightarrow 1 \\ge 2x \\Leftrightarrow x \\le \\frac{1}{2}$."
+            },
+            {
+                q: "Câu 9. Điều kiện xác định của biểu thức $\\sqrt{2x-4}$ là:",
+                options: ["$x \\le 4$", "$x \\ge 4$", "$x \\ge 2$", "$x \\le 2$"],
+                correct: 2,
+                hint: "Điều kiện $2x - 4 \\ge 0 \\Leftrightarrow 2x \\ge 4 \\Leftrightarrow x \\ge 2$."
+            },
+            {
+                q: "Câu 10. Với những giá trị nào của $x$ thì $\\sqrt{x-2023}$ có nghĩa?",
+                options: ["$x > 2023$", "$x > -2023$", "$x \\ge 2023$", "$x \\le 2023$"],
+                correct: 2,
+                hint: "Biểu thức có nghĩa khi biểu thức dưới dấu căn không âm: $x - 2023 \\ge 0 \\Leftrightarrow x \\ge 2023$."
+            },
+            {
+                q: "Câu 11. Biểu thức $\\sqrt{3x-1}$ có nghĩa khi",
+                options: ["$x \\ge -\\frac{1}{3}$", "$x \\le -\\frac{1}{3}$", "$x \\ge \\frac{1}{3}$", "$x \\le \\frac{1}{3}$"],
+                correct: 2,
+                hint: "Điều kiện $3x - 1 \\ge 0 \\Leftrightarrow 3x \\ge 1 \\Leftrightarrow x \\ge \\frac{1}{3}$."
+            },
+            {
+                q: "Câu 12. Điều kiện để biểu thức $\\sqrt{\\frac{2021}{x-3}}$ có nghĩa?",
+                options: ["$x \\ge 3$", "$x > 3$", "$x < 3$", "$x \\neq 3$"],
+                correct: 1,
+                hint: "Phân thức phải $\\ge 0$. Tử số 2021 dương, vậy mẫu số $x-3$ phải dương hẳn (không được bằng 0): $x - 3 > 0 \\Leftrightarrow x > 3$."
+            },
+            {
+                q: "Câu 13. Giá trị của biểu thức $2\\sqrt{36} + \\sqrt[3]{-27}$ bằng:",
+                options: ["-3", "-9", "9", "15"],
+                correct: 2,
+                hint: "Ta có $\\sqrt{36} = 6$ và $\\sqrt[3]{-27} = -3$. Biểu thức bằng $2 \\cdot 6 + (-3) = 12 - 3 = 9$."
+            },
+            {
+                q: "Câu 14. Rút gọn $\\sqrt{36a^2} + a$ với $a < 0$",
+                options: ["$7a$", "$-5a$", "$5a$", "$-6a$"],
+                correct: 1,
+                hint: "$\\sqrt{36a^2} = |6a|$. Vì $a < 0$ nên $|6a| = -6a$. Biểu thức trở thành $-6a + a = -5a$."
+            },
+            {
+                q: "Câu 15. Cho biểu thức $E = \\frac{1-a^2}{48} \\sqrt{\\frac{36}{(a-1)^2}}$ (với $a < 1$). Sau khi rút gọn, ta được kết quả là:",
+                options: ["$E = \\frac{1}{8}$", "$E = -\\frac{1}{8}$", "$E = \\frac{1}{8}(1+a)$", "$E = \\frac{1}{8}(1-a^2)$"],
+                correct: 2,
+                hint: "$\\sqrt{\\frac{36}{(a-1)^2}} = \\frac{6}{|a-1|}$. Vì $a < 1 \\Rightarrow a-1 < 0 \\Rightarrow |a-1| = 1-a$. $E = \\frac{(1-a)(1+a)}{48} \\cdot \\frac{6}{1-a} = \\frac{6(1+a)}{48} = \\frac{1+a}{8}$."
+            },
+            {
+                q: "Câu 16. Rút gọn biểu thức: $-\\frac{\\sqrt{x^2}}{x}$ với $x > 0$ có kết quả là:",
+                options: ["$-x$", "-1", "1", "$x$"],
+                correct: 1,
+                hint: "Vì $x > 0$ nên $\\sqrt{x^2} = |x| = x$. Vậy biểu thức là $-\\frac{x}{x} = -1$."
+            },
+            {
+                q: "Câu 17. Rút gọn biểu thức $\\frac{\\sqrt{a^3}}{\\sqrt{a}}$ với $a > 0$, kết quả là:",
+                options: ["$a^2$", "$\\pm a$", "$a$", "$-a$"],
+                correct: 2,
+                hint: "Gộp vào một căn: $\\sqrt{\\frac{a^3}{a}} = \\sqrt{a^2} = |a|$. Vì $a > 0$ nên kết quả là $a$."
+            },
+            {
+                q: "Câu 18. Biểu thức $\\sqrt{(\\sqrt{3}+1)^2} + \\sqrt{(1-\\sqrt{3})^2}$ bằng:",
+                options: ["$2\\sqrt{3}$", "$3\\sqrt{3}$", "2", "-2"],
+                correct: 0,
+                hint: "Bằng $|\\sqrt{3}+1| + |1-\\sqrt{3}|$. Vì $1 < \\sqrt{3}$ nên $|1-\\sqrt{3}| = \\sqrt{3}-1$. Biểu thức bằng $\\sqrt{3}+1 + \\sqrt{3}-1 = 2\\sqrt{3}$."
+            },
+            {
+                q: "Câu 19. Với $x>0$, $\\sqrt{27x^7} : \\sqrt{3x}$ bằng",
+                options: ["$9x^6$", "$3x^6$", "$3x^3$", "$-3x^3$"],
+                correct: 2,
+                hint: "Gộp chung căn: $\\sqrt{\\frac{27x^7}{3x}} = \\sqrt{9x^6} = \\sqrt{(3x^3)^2} = 3x^3$ (vì $x>0$)."
+            },
+            {
+                q: "Câu 20. Kết quả của phép tính $B = \\sqrt{(1-\\sqrt{2})^2} - \\sqrt{2}$ là:",
+                options: ["$1-2\\sqrt{2}$", "$2\\sqrt{2}-1$", "1", "-1"],
+                correct: 3,
+                hint: "$B = |1-\\sqrt{2}| - \\sqrt{2}$. Vì $1 < \\sqrt{2} \\Rightarrow |1-\\sqrt{2}| = \\sqrt{2}-1$. Ta có: $\\sqrt{2}-1 - \\sqrt{2} = -1$."
+            },
+            {
+                q: "Câu 21. Kết quả của phép tính $B = \\sqrt{(2+\\sqrt{5})^2} + \\sqrt{(3-\\sqrt{5})^2}$ là:",
+                options: ["$5+\\sqrt{5}$", "$5-\\sqrt{5}$", "$5+\\sqrt{10}$", "5"],
+                correct: 3,
+                hint: "$B = |2+\\sqrt{5}| + |3-\\sqrt{5}|$. Vì $3 = \\sqrt{9} > \\sqrt{5}$ nên $|3-\\sqrt{5}| = 3-\\sqrt{5}$. Kết quả: $2+\\sqrt{5} + 3-\\sqrt{5} = 5$."
+            },
+            {
+                q: "Câu 22. Với $a > 0$, biểu thức $2a^2\\sqrt{\\frac{b^4}{a^2}}$ bằng:",
+                options: ["$2b^2$", "$2ab^2$", "$2|a|b^2$", "$\\pm 2ab^2$"],
+                correct: 1,
+                hint: "$2a^2 \\cdot \\frac{\\sqrt{b^4}}{\\sqrt{a^2}} = 2a^2 \\cdot \\frac{b^2}{|a|}$. Do $a > 0$ nên $|a|=a$. Ta có: $2a^2 \\cdot \\frac{b^2}{a} = 2ab^2$."
+            },
+            {
+                q: "Câu 23. Rút gọn biểu thức $C = \\sqrt[3]{8a^3} - 6a$, ta được kết quả là",
+                options: ["$-8a$", "$-4a$", "$8a$", "$4a$"],
+                correct: 1,
+                hint: "$\\sqrt[3]{8a^3} = \\sqrt[3]{(2a)^3} = 2a$. Vậy $C = 2a - 6a = -4a$."
+            },
+            {
+                q: "Câu 24. Biểu thức $\\sqrt{(2x-1)^2}$ (với $x \\le \\frac{1}{2}$) bằng",
+                options: ["$|2x-1|$", "$2x-1$", "$1-2x$", "$2x-1$ và $1-2x$"],
+                correct: 2,
+                hint: "Biểu thức bằng $|2x-1|$. Vì $x \\le \\frac{1}{2} \\Rightarrow 2x-1 \\le 0$, nên $|2x-1| = -(2x-1) = 1-2x$."
+            },
+            {
+                q: "Câu 25. Biểu thức $\\sqrt{(-7+2x)^2}$ (với $x \\le \\frac{7}{2}$) bằng",
+                options: ["$-7+2x$", "$7-2x$", "$2x-7$", "$2x-7$ và $7-2x$"],
+                correct: 1,
+                hint: "Biểu thức bằng $|-7+2x|$. Vì $x \\le \\frac{7}{2} \\Rightarrow 2x \\le 7 \\Rightarrow 2x-7 \\le 0 \\Rightarrow -7+2x \\le 0$. Vậy $|-7+2x| = -(-7+2x) = 7-2x$."
+            },
+            {
+                q: "Câu 26. Rút gọn biểu thức $A = \\sqrt{-3a} \\cdot \\sqrt{-12a}$ với $a < 0$ ta được kết quả là",
+                options: ["$-6a$", "$6a^2$", "$6a$", "$-36a^2$"],
+                correct: 0,
+                hint: "Gộp căn: $\\sqrt{(-3a)(-12a)} = \\sqrt{36a^2} = |6a|$. Vì $a < 0$ nên kết quả là $-6a$."
+            },
+            {
+                q: "Câu 27. Rút gọn biểu thức $A = \\sqrt[3]{27a^3}$ ta được kết quả là",
+                options: ["$-3a$", "$3a^2$", "$3a$", "$-9a^2$"],
+                correct: 2,
+                hint: "$\\sqrt[3]{27a^3} = \\sqrt[3]{(3a)^3} = 3a$."
+            },
+            {
+                q: "Câu 28. Rút gọn biểu thức: $\\sqrt{x+2\\sqrt{x}+1}$ với $x \\ge 0$, kết quả là:",
+                options: ["$\\pm(\\sqrt{x}+1)$", "$-(\\sqrt{x}+1)$", "$\\sqrt{x}-1$", "$\\sqrt{x}+1$"],
+                correct: 3,
+                hint: "Biểu thức dưới căn là hằng đẳng thức: $(\\sqrt{x}+1)^2$. Khai căn ta được $|\\sqrt{x}+1|$. Do $x \\ge 0$ nên kết quả bằng $\\sqrt{x}+1$."
+            },
+            {
+                q: "Câu 29. Rút gọn biểu thức $A = \\sqrt{36a^2} + 3a (a > 0)$ được kết quả là",
+                options: ["$9a$", "$-3a$", "$3a$", "$-9a$"],
+                correct: 0,
+                hint: "$\\sqrt{36a^2} = |6a|$. Vì $a > 0$ nên bằng $6a$. Ta có $6a + 3a = 9a$."
+            }
+        ];
+
+        let userAnswers = new Array(quizData.length).fill(null);
+        let currentIdx = 0;
+
+        function renderMath() {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                MathJax.typesetPromise().catch((err) => console.log(err.message));
+            }
+        }
+
+        function initQuiz() {
+            buildGrid();
+            renderQuestion(0);
+        }
+
+        function buildGrid() {
+            const grid = document.getElementById('nav-grid');
+            grid.innerHTML = '';
+            quizData.forEach((_, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'grid-btn';
+                btn.id = `grid-btn-${i}`;
+                btn.innerText = i + 1;
+                btn.onclick = () => renderQuestion(i);
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderQuestion(index) {
+            currentIdx = index;
+            const data = quizData[index];
+            const container = document.getElementById('q-container');
+            const answered = userAnswers[index] !== null;
+            
+            let html = `<div class="q-title"><strong>${data.q}</strong></div>`;
+            
+            data.options.forEach((opt, i) => {
+                let optClass = "option";
+                let inputState = "";
+                
+                if (answered) {
+                    optClass += " locked";
+                    if (i === data.correct) optClass += " correct-ans"; 
+                    else if (i === userAnswers[index]) optClass += " wrong-ans";
+                    
+                    if (i === userAnswers[index]) inputState = "checked";
+                }
+
+                html += `
+                    <div class="${optClass}" onclick="${answered ? '' : `selectOption(${i})`}">
+                        <input type="radio" name="q-opt" ${inputState} ${answered ? 'disabled' : ''}>
+                        <label style="cursor:pointer; width:100%">${opt}</label>
+                    </div>`;
+            });
+
+            if (answered && userAnswers[index] !== data.correct) {
+                html += `<div class="hint-box" style="display:block;"><strong>💡 Hướng dẫn giải:</strong> ${data.hint}</div>`;
+            }
+
+            container.innerHTML = html;
+
+            document.querySelectorAll('.grid-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`grid-btn-${index}`).classList.add('active');
+
+            document.getElementById('btn-prev').disabled = index === 0;
+            document.getElementById('btn-next').disabled = index === quizData.length - 1;
+
+            renderMath();
+        }
+
+        function selectOption(optIndex) {
+            if (userAnswers[currentIdx] !== null) return;
+            userAnswers[currentIdx] = optIndex;
+            
+            const isCorrect = (optIndex === quizData[currentIdx].correct);
+            
+            const gridBtn = document.getElementById(`grid-btn-${currentIdx}`);
+            gridBtn.classList.add(isCorrect ? 'correct' : 'wrong');
+            
+            renderQuestion(currentIdx);
+        }
+
+        function changeQuestion(dir) {
+            const nextIdx = currentIdx + dir;
+            if (nextIdx >= 0 && nextIdx < quizData.length) {
+                renderQuestion(nextIdx);
+            }
+        }
+
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
